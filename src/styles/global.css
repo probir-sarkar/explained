@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #0a0b0d;
+  --color-surface: #14120f;
+  --color-line: #2a2622;
+  --color-ink: #ece7e0;
+  --color-dim: #a89e93;
+  --color-faint: #6b6258;
+  --color-accent: #e8965a;
+  --color-accent-dim: #6e4530;
+  --color-ember: #e05c4a;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: "Bebas Neue", var(--font-sans);
+  --font-serif-q: "Newsreader", Georgia, serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-accent-dim);
+  color: var(--color-ink);
+}
+
+/* entrance animations: pure CSS scroll-driven, content visible by default.
+   Browsers without animation-timeline simply show static content. */
+@supports (animation-timeline: view()) {
+  [data-reveal] {
+    animation: reveal-in linear both;
+    animation-timeline: view();
+    animation-range: entry 5% entry 45%;
+  }
+  @keyframes reveal-in {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: none; }
+  }
+  /* bars: full width by default; JS users get a scroll-driven grow-in */
+  html.js .bar {
+    width: 0%;
+    animation: bar-grow linear both;
+    animation-timeline: view();
+    animation-range: entry 20% entry 85%;
+  }
+  @keyframes bar-grow {
+    from { width: 0%; }
+    to   { width: var(--w); }
+  }
+}
+.bar {
+  width: var(--w, 100%);
+  background: var(--color-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal],
+  html.js .bar {
+    animation: none;
+  }
+  html.js .bar {
+    width: var(--w, 100%);
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

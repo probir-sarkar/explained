@@ -1,0 +1,502 @@
+---
+import Base from "@/layouts/Base.astro";
+import archive from "@/data/archive.json";
+import map from "@/data/world-map.json";
+
+import "@fontsource/bebas-neue";
+import "@fontsource/newsreader/400-italic.css";
+import "@fontsource/newsreader/500-italic.css";
+
+const a = archive as { ok: boolean; wars?: number; battles?: number };
+const m = map as {
+  ok: boolean;
+  w?: number;
+  h?: number;
+  dots?: [number, number][];
+  battles?: { n: string; y: number; x: number; py: number; label: boolean }[];
+};
+
+const title = "What is war? — the famous question, explained";
+const description =
+  "War has been fought for five thousand years and defined for two hundred. Clausewitz's sentence, Thucydides's three reasons, the scale in one animated chart — and what the question still can't answer.";
+
+// ---- hero map choreography: one 26s cycle, battles ignite in year order ----
+const CYCLE = 26;
+const YEAR_MIN = -3000;
+const YEAR_MAX = 2026;
+const span = YEAR_MAX - YEAR_MIN;
+const battles = (m.ok && m.battles ? m.battles : []).map((b) => {
+  const at = ((b.y - YEAR_MIN) / span) * 100;
+  return { ...b, at, at2: Math.min(at + 1.2, 97) };
+});
+const igniteCss = battles
+  .map(
+    (b, i) => `@keyframes ig${i} {
+  0%, ${b.at.toFixed(2)}% { opacity: 0; }
+  ${(b.at + 1.2).toFixed(2)}%, 94% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.b${i} { animation: ig${i} ${CYCLE}s linear infinite; }`
+  )
+  .join("\n");
+
+const conflicts = [
+  { name: "Second World War", deaths: "65–85", mid: 75, years: "1939–45", note: "highest-count estimate" },
+  { name: "Mongol conquests", deaths: "30–60", mid: 40, years: "1206–68", note: "contested; includes famine & plague spillover" },
+  { name: "First World War", deaths: "15–22", mid: 17, years: "1914–18" },
+  { name: "Taiping Rebellion", deaths: "15–30", mid: 20, years: "1850–64" },
+  { name: "Thirty Years' War", deaths: "4–8", mid: 6, years: "1618–48" },
+];
+const maxMid = Math.max(...conflicts.map((c) => c.mid));
+
+const causes = [
+  {
+    num: "I",
+    n: "FEAR",
+    d: "They might attack us, so we strike first, or arm, or ally against them. Fear explains the wars nobody wanted — spirals where each side's defence reads as the other's threat.",
+  },
+  {
+    num: "II",
+    n: "HONOUR",
+    d: "Standing, prestige, face. Wars started over slights and humiliations that no ledger can price — because a reputation for weakness invites the next attack.",
+  },
+  {
+    num: "III",
+    n: "INTEREST",
+    d: "Land, trade routes, resources, tin and oil. The most quotable motive, and the one both sides can compute — which makes it the most negotiable of the three.",
+  },
+];
+---
+
+<Base title={title} description={description} path="/what-is-war">
+  <main class="pb-10">
+    <!-- ===================== HERO (100vh) ===================== -->
+    <header class="relative h-[100svh] min-h-[560px] overflow-hidden bg-black">
+      <!-- embers canvas -->
+      <canvas id="embers" class="absolute inset-0 w-full h-full" aria-hidden="true"></canvas>
+
+      <!-- world map, battles igniting -->
+      {
+        m.ok && (
+          <svg
+            viewBox={`0 0 ${m.w} ${m.h}`}
+            preserveAspectRatio="xMidYMid slice"
+            class="absolute inset-0 w-full h-full opacity-90"
+            role="img"
+            aria-label="World map: famous battles igniting at their locations across five thousand years"
+          >
+            <defs>
+              <style>{igniteCss}</style>
+            </defs>
+            {m.dots?.map(([x, y]) => (
+              <circle cx={x} cy={y} r="1.6" fill="#453d34" />
+            ))}
+            {battles.map((b, i) => (
+              <g class={`b${i}`}>
+                <circle cx={b.x} cy={b.py} r="4" fill="var(--color-ember)" />
+                <circle cx={b.x} cy={b.py} r="9" fill="none" stroke="var(--color-ember)" stroke-opacity="0.35" />
+                {b.label && (
+                  <text
+                    x={b.x + 12}
+                    y={b.py + 4}
+                    class="fill-dim"
+                    style="font: 600 11px var(--font-sans); letter-spacing: 0.06em; paint-order: stroke; stroke: rgba(10,11,13,0.9); stroke-width: 3px"
+                  >
+                    {b.n.toUpperCase()}
+                  </text>
+                )}
+              </g>
+            ))}
+          </svg>
+        )
+      }
+
+      <!-- vignette for type legibility -->
+      <div class="absolute inset-0 bg-gradient-to-b from-black/70 via-black/20 to-black/80" aria-hidden="true"></div>
+
+      <!-- title -->
+      <div class="absolute inset-0 flex flex-col justify-center px-6 md:px-16">
+        <p class="text-xs md:text-sm tracking-[0.35em] text-dim mb-6 font-mono" data-load style="--d: 0.15s">
+          EXPLAINED · FAMOUS QUESTION · 3000 BC — TODAY
+        </p>
+        <h1
+          class="font-display leading-[0.86] text-ink text-[clamp(5rem,17vw,15rem)] uppercase"
+          aria-label="What is war?"
+        >
+          <span class="block overflow-hidden"><span class="hero-line block" data-load style="--d: 0.3s">WHAT</span></span>
+          <span class="block overflow-hidden"><span class="hero-line block text-accent" data-load style="--d: 0.5s">IS</span></span>
+          <span class="block overflow-hidden"><span class="hero-line block" data-load style="--d: 0.7s">WAR?</span></span>
+        </h1>
+      </div>
+
+      <!-- year ticker -->
+      <div class="absolute bottom-8 left-6 md:left-16">
+        <p class="font-mono text-faint text-xs mb-1 tracking-widest">THE RECORD BEGINS</p>
+        <p id="year" class="font-mono text-2xl md:text-4xl text-ember tabular-nums">3000 <span class="text-dim">BC</span></p>
+      </div>
+      <div class="absolute bottom-0 left-0 right-0 h-px bg-line" aria-hidden="true">
+        <div id="scrub" class="h-full bg-accent/80" style="width: 0%"></div>
+      </div>
+      <!-- scroll cue -->
+      <div class="absolute bottom-8 right-6 md:right-16 text-faint text-sm font-mono" data-load style="--d: 1.2s">
+        scroll <span class="inline-block animate-bounce">↓</span>
+      </div>
+    </header>
+
+    <!-- ===================== INTRO (narrow) ===================== -->
+    <section class="max-w-3xl mx-auto px-6 pt-24 pb-24">
+      <p class="text-xl md:text-2xl leading-relaxed text-dim" data-reveal>
+        Everyone recognises it and no one has pinned it down. It is older than writing, it has a
+        two-thousand-year-old rulebook of reasons, and the most famous definition of it is two
+        hundred years old and still being argued with. What follows is what war is, why people
+        keep finding the same three causes, what it has cost — and where the record of every
+        instance lives.
+      </p>
+    </section>
+
+    <!-- ===================== THE SENTENCE (full-bleed) ===================== -->
+    <section class="bg-surface border-y border-line py-28 md:py-40">
+      <div class="max-w-5xl mx-auto px-6">
+        <p
+          class="font-serif-q italic text-3xl md:text-5xl leading-[1.15] text-ink text-balance"
+          data-reveal
+        >
+          “War is merely the continuation of politics by other means.”
+        </p>
+        <p class="mt-8 text-sm tracking-widest text-faint font-mono uppercase" data-reveal>
+          Carl von Clausewitz · On War · 1832
+        </p>
+      </div>
+      <div class="max-w-3xl mx-auto px-6 mt-20 space-y-6 text-dim leading-relaxed text-lg">
+        <p data-reveal>
+          What the sentence claims is radical: war is not madness, accident or atrocity that
+          erupts when politics fails — it is <em class="text-ink">politics itself</em>, carried on
+          with different tools. If you want to know why a war is fought, look at what the warring
+          sides were demanding before it started. The fighting is the argument continuing at a
+          higher volume.
+        </p>
+        <p data-reveal>
+          The counterarguments are as old as the sentence. Some wars look like the continuation of
+          nothing but a leader's vanity. The military historian John Keegan argued that war may
+          predate politics altogether — rooted in culture, ritual and the defence of kin, with the
+          "political" war a late development. And the 20th century's ideological and genocidal
+          wars strained the idea that all of it served a political purpose you could name.
+        </p>
+        <p class="text-ink" data-reveal>
+          Yet the definition survives because it does something the alternatives can't: it makes
+          war <em>analyzable</em>. If war is politics, then its causes are the causes of disputes
+          — and those have a short list.
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================== THE THREE (giant rows) ===================== -->
+    <section id="causes" class="py-28 md:py-36">
+      <div class="max-w-6xl mx-auto px-6">
+        <p class="text-sm tracking-widest text-faint font-mono uppercase mb-16" data-reveal>
+          Thucydides · 5th century BC · three motives, still in use
+        </p>
+        {
+          causes.map((c) => (
+            <div class="grid md:grid-cols-[10rem_1fr_1.2fr] gap-6 md:gap-12 items-baseline border-t border-line py-14 group" data-reveal>
+              <p class="font-display text-7xl md:text-8xl text-line group-hover:text-accent-dim transition-colors duration-700">
+                {c.num}
+              </p>
+              <h2 class="font-display text-6xl md:text-8xl uppercase text-accent leading-none">
+                {c.n}
+              </h2>
+              <p class="text-dim leading-relaxed text-lg self-center">{c.d}</p>
+            </div>
+          ))
+        }
+        <p class="text-sm text-faint mt-10 max-w-2xl" data-reveal>
+          Thucydides, <em>History of the Peloponnesian War</em>, I.75–76 — the Athenians tell the
+          Spartans their empire rests on "fear, honour, and interest". Historians keep reaching
+          for his triad when they dissect any conflict since; the labels change, the three don't.
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================== COST (black, giant number) ===================== -->
+    <section id="cost" class="bg-black border-y border-line py-28 md:py-40">
+      <div class="max-w-6xl mx-auto px-6">
+        <p class="text-sm tracking-widest text-faint font-mono uppercase mb-6" data-reveal>
+          The Second World War · 1939–45 · estimated dead
+        </p>
+        <p
+          class="font-display text-[clamp(4rem,13vw,12rem)] leading-none text-ember tabular-nums"
+          data-count="75000000"
+          data-reveal
+        >
+          75,000,000
+        </p>
+        <p class="mt-6 max-w-2xl text-dim leading-relaxed" data-reveal>
+          Deaths are estimates and always will be — the honest form of that number is a range,
+          65 to 85 million, and it includes the famine and disease that follow armies. What is
+          not in dispute is the shape below: every tower is modern. Industrial war, fought by
+          industrialised populations, is a different order of event than anything before it.
+        </p>
+
+        <div class="mt-16 space-y-8">
+          {
+            conflicts.map((c) => (
+              <div data-reveal>
+                <div class="flex items-baseline justify-between text-sm mb-2 gap-4">
+                  <span class="font-display tracking-wide text-ink text-lg uppercase">{c.name}</span>
+                  <span class="text-faint tabular-nums font-mono">{c.deaths}M</span>
+                </div>
+                <div class="h-3 rounded-full bg-line overflow-hidden">
+                  <div
+                    class="bar h-full rounded-full"
+                    style={`--w: ${Math.max(3, Math.round((c.mid / maxMid) * 100))}%`}
+                  />
+                </div>
+                {c.note && <p class="text-xs text-faint mt-1.5">{c.note}</p>}
+              </div>
+            ))
+          }
+        </div>
+        <p class="text-xs text-faint mt-10 max-w-2xl">
+          Ranges follow standard scholarly estimates; the Mongol and Taiping figures remain
+          actively debated.
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================== THE HARD QUESTION ===================== -->
+    <section class="max-w-3xl mx-auto px-6 py-28">
+      <h2 class="font-display text-4xl md:text-6xl uppercase mb-8" data-reveal>
+        The question war can't answer
+      </h2>
+      <div class="space-y-6 text-dim leading-relaxed text-lg">
+        <p data-reveal>
+          Is it ending? For three centuries after 1700, great-power war was routine. In the eight
+          decades since 1945, the largest powers have fought no direct war with each other — the
+          longest great-power peace on record. Some read that as learning; others as nuclear
+          deterrence; others note that the peace of the great powers has coincided with plenty of
+          war everywhere else. The statistics of decline are real but their interpretation is
+          genuinely unsettled — anyone who tells you the question is closed is selling something.
+        </p>
+        <p data-reveal>
+          Which is why the definition matters more than it seems. If Clausewitz is right and war
+          is politics continued, then the institution ends when the disputes it carries are
+          settled by other means — and the study of war is the study of politics with the stakes
+          showing. If Keegan is right and war runs deeper than politics — older than the state,
+          older than the argument — then the hope of ending it belongs to a different project
+          entirely: changing what humans are, not just how they are governed.
+        </p>
+        <p class="text-ink font-serif-q italic text-2xl" data-reveal>
+          Nobody knows which of them is right. That is why the question stays famous.
+        </p>
+      </div>
+    </section>
+
+    <!-- ===================== ARCHIVE (full-bleed ember) ===================== -->
+    <section class="border-t border-line py-28 bg-surface">
+      <div class="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
+        <div>
+          <h2 class="font-display text-5xl md:text-7xl uppercase leading-[0.95]" data-reveal>
+            Every war,<br />indexed.
+          </h2>
+          <p class="mt-6 text-dim leading-relaxed text-lg" data-reveal>
+            The War History Archive records the documented history of armed conflict, browsable by
+            year from the Bronze Age forward. If this page is the argument, the archive is the
+            evidence.
+          </p>
+          <a
+            href="https://war-history.probir.dev"
+            class="mt-8 inline-block rounded-full border border-accent-dim px-7 py-3 text-accent hover:bg-accent-dim transition-colors"
+            data-reveal
+          >
+            Browse the archive →
+          </a>
+        </div>
+        <div class="grid grid-cols-2 gap-8 text-right" data-reveal data-delay="150">
+          <div>
+            <p class="font-display text-6xl md:text-8xl text-accent tabular-nums">
+              {a.ok ? a.wars?.toLocaleString("en-IN") : "—"}
+            </p>
+            <p class="text-sm text-faint mt-2 tracking-widest uppercase font-mono">wars</p>
+          </div>
+          <div>
+            <p class="font-display text-6xl md:text-8xl text-ember tabular-nums">
+              {a.ok ? a.battles?.toLocaleString("en-IN") : "—"}
+            </p>
+            <p class="text-sm text-faint mt-2 tracking-widest uppercase font-mono">battles</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== SOURCES ===================== -->
+    <section class="max-w-3xl mx-auto px-6 py-16">
+      <h2 class="text-sm uppercase tracking-wider text-faint mb-4" data-reveal>Sources</h2>
+      <ul class="space-y-2 text-sm text-dim" data-reveal>
+        <li>
+          <a class="hover:text-accent transition-colors" href="https://en.wikipedia.org/wiki/On_War">Clausewitz, <em>On War</em> (1832)</a>
+        </li>
+        <li>
+          <a class="hover:text-accent transition-colors" href="https://en.wikipedia.org/wiki/History_of_the_Peloponnesian_War">Thucydides, <em>History of the Peloponnesian War</em></a>
+        </li>
+        <li>
+          <a class="hover:text-accent transition-colors" href="https://en.wikipedia.org/wiki/A_History_of_Warfare">John Keegan, <em>A History of Warfare</em> (1993)</a>
+        </li>
+        <li>
+          <a class="hover:text-accent transition-colors" href="https://en.wikipedia.org/wiki/The_Better_Angels_of_Our_Nature">Steven Pinker, <em>The Better Angels of Our Nature</em> (2011) — the decline-of-war data and its critics</a>
+        </li>
+      </ul>
+      <p class="text-xs text-faint mt-8">
+        Battle markers on the map are a curated set of famous engagements at their approximate
+        locations; the authoritative record lives in the archive. Counts on this page are derived
+        from the archive's public sitemap at build time.
+      </p>
+    </section>
+  </main>
+
+  <style>
+    /* display fonts */
+    .font-display {
+      font-family: "Bebas Neue", var(--font-sans);
+      font-weight: 400;
+    }
+    .font-serif-q {
+      font-family: "Newsreader", Georgia, serif;
+    }
+    /* hero title: staggered rise on load (CSS, load-time) */
+    .hero-line {
+      transform: translateY(110%);
+      animation: hero-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+      animation-delay: var(--d, 0s);
+    }
+    [data-load] {
+      opacity: 0;
+      animation: fade-in 0.8s ease forwards;
+      animation-delay: var(--d, 0s);
+    }
+    @keyframes hero-rise {
+      to { transform: none; }
+    }
+    @keyframes fade-in {
+      to { opacity: 1; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-line, [data-load] {
+        animation: none;
+        transform: none;
+        opacity: 1;
+      }
+    }
+  </style>
+
+  <script>
+    // ---- year ticker: runs on the same 26s clock as the CSS ignition delays ----
+    const yearEl = document.getElementById("year");
+    const scrub = document.getElementById("scrub");
+    const hero = document.querySelector("header");
+    const CYCLE = 26000, Y_MIN = -3000, Y_MAX = 2026;
+    const fmt = (y: number) =>
+      y < 0
+        ? `${-y} <span class="text-dim">BC</span>`
+        : `AD ${y}`;
+
+    if (yearEl && scrub && hero && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      let start: number | null = null;
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting && start === null) start = performance.now();
+          if (!e.isIntersecting && start !== null) {
+            // keep the clock but pause drift by rebasing on re-entry
+            start = performance.now() - ((performance.now() - start) % CYCLE);
+          }
+        }
+      }, { threshold: 0.15 });
+      io.observe(hero);
+
+      const tick = (now: number) => {
+        if (start !== null) {
+          const f = ((now - start) % CYCLE) / CYCLE;
+          const y = Math.round(Y_MIN + f * (Y_MAX - Y_MIN));
+          yearEl.innerHTML = fmt(y);
+          scrub.style.width = `${(f * 100).toFixed(1)}%`;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    } else if (yearEl && scrub) {
+      yearEl.textContent = "3000 BC — today";
+      scrub.style.width = "100%";
+    }
+
+    // ---- embers canvas (enhancement only) ----
+    const canvas = document.getElementById("embers") as HTMLCanvasElement | null;
+    if (canvas && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        let w = 0, h = 0, raf = 0, visible = true;
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        const resize = () => {
+          w = canvas.width = canvas.offsetWidth * dpr;
+          h = canvas.height = canvas.offsetHeight * dpr;
+        };
+        resize();
+        addEventListener("resize", resize);
+
+        type P = { x: number; y: number; r: number; s: number; dx: number; a: number; tw: number };
+        const spawn = (): P => ({
+          x: Math.random(),
+          y: 1.05,
+          r: (0.6 + Math.random() * 1.6) * dpr,
+          s: (0.00035 + Math.random() * 0.001),
+          dx: (Math.random() - 0.5) * 0.0005,
+          a: 0.12 + Math.random() * 0.5,
+          tw: Math.random() * Math.PI * 2,
+        });
+        const ps: P[] = Array.from({ length: 64 }, () => {
+          const p = spawn();
+          p.y = Math.random(); // scatter on first paint
+          return p;
+        });
+
+        new IntersectionObserver((es) => {
+          visible = es[0].isIntersecting;
+        }, { threshold: 0.05 }).observe(canvas);
+
+        const draw = (t: number) => {
+          if (visible) {
+            ctx.clearRect(0, 0, w, h);
+            for (const p of ps) {
+              p.y -= p.s;
+              p.x += p.dx;
+              if (p.y < -0.05) Object.assign(p, spawn());
+              const alpha = p.a * (0.55 + 0.45 * Math.sin(t * 0.003 + p.tw));
+              ctx.beginPath();
+              ctx.fillStyle = `rgba(224, 122, 60, ${alpha.toFixed(3)})`;
+              ctx.arc(p.x * w, p.y * h, p.r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          raf = requestAnimationFrame(draw);
+        };
+        raf = requestAnimationFrame(draw);
+        addEventListener("pagehide", () => cancelAnimationFrame(raf));
+      }
+    }
+
+    // ---- giant number count-up (JS flourish; final value already rendered) ----
+    const bigNum = document.querySelector("[data-count]");
+    if (bigNum && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      import("motion").then(({ inView, animate }) => {
+        const target = Number((bigNum as HTMLElement).dataset.count ?? 0);
+        const fmt = (v: number) => Math.round(v).toLocaleString("en-US");
+        inView(bigNum, () => {
+          const controls = animate(0, target, {
+            duration: 2.4,
+            ease: [0.2, 0.7, 0.2, 1],
+            onUpdate: (v) => (bigNum.textContent = fmt(v)),
+          });
+          return () => controls.stop();
+        }, { margin: "-20% 0px" });
+      });
+    }
+  </script>
+</Base>

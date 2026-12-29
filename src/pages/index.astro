@@ -1,0 +1,70 @@
+---
+import Base from "@/layouts/Base.astro";
+
+const entries = [
+  {
+    slug: "/what-is-war",
+    title: "What is war?",
+    blurb:
+      "Five thousand years of it, three reasons people have kept finding for it, and the one sentence every definition since Clausewitz has had to argue with. The big question, taken apart.",
+    tag: "famous question · war history",
+  },
+];
+const comingSoon = [
+  "Cannae, explained — the battle that is itself an animation",
+  "Why do empires fall? — five answers that keep failing five tests",
+  "The replication crisis, explained",
+];
+---
+
+<Base
+  title="Explained — famous topics, one page each"
+  description="Long-form, animated explainers on famous questions: war, battles, collapses, ideas. One page per topic, claims checked against sources."
+  path="/"
+>
+  <main class="max-w-3xl mx-auto px-6 pt-24 pb-10">
+    <header class="mb-16">
+      <p class="text-sm text-faint mb-3">explained.probir.dev</p>
+      <h1 class="text-4xl md:text-5xl font-semibold tracking-tight text-balance">
+        Famous topics, taken apart.
+      </h1>
+      <p class="mt-5 text-dim leading-relaxed">
+        One page per subject — a question everyone has heard, answered properly: animated charts
+        and maps, mechanics drawn out, sources checked, and the caveats that usually get cut.
+      </p>
+    </header>
+
+    <div class="space-y-5">
+      {
+        entries.map((e) => (
+          <a
+            href={e.slug}
+            data-reveal
+            class="block group rounded-xl border border-line bg-surface p-7 hover:border-accent-dim transition-colors"
+          >
+            <p class="text-xs uppercase tracking-wider text-faint mb-2">{e.tag}</p>
+            <h2 class="text-xl font-semibold group-hover:text-accent transition-colors">{e.title}</h2>
+            <p class="mt-2 text-dim leading-relaxed">{e.blurb}</p>
+            <p class="mt-4 text-sm text-accent">
+              Read <span aria-hidden>→</span>
+            </p>
+          </a>
+        ))
+      }
+    </div>
+
+    <section class="mt-14" data-reveal>
+      <p class="text-xs uppercase tracking-wider text-faint mb-4">In the works</p>
+      <ul class="space-y-2 text-dim text-sm">
+        {
+          comingSoon.map((c) => (
+            <li class="flex gap-3">
+              <span class="text-faint">—</span>
+              <span>{c}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </main>
+</Base>

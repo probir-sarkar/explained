@@ -1,0 +1,39 @@
+---
+import "@/styles/global.css";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+}
+
+const { title, description, path } = Astro.props;
+const canonical = `https://explained.probir.dev${path === "/" ? "/" : path}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content="article" />
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body>
+    <script is:inline>document.documentElement.classList.add("js");</script>
+    <slot />
+    <footer class="border-t border-line mt-24">
+      <div class="max-w-3xl mx-auto px-6 py-10 flex items-center justify-between text-sm text-faint">
+        <p>Explained — deep dives, one page each.</p>
+        <a href="https://probir.dev" class="hover:text-ink transition-colors">probir.dev</a>
+      </div>
+    </footer>
+  </body>
+</html>
